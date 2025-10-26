@@ -1,0 +1,350 @@
+import java.io.*;
+import java.util.*;
+
+public class Main {
+    static Scanner input = new Scanner(System.in);
+
+    
+    static String[] cities = new String[30];
+    static int cityCount = 0;
+    static int[][] distance = new int[30][30];
+
+    
+    static int maxDeliveries = 50;
+    static String[] fromCity = new String[maxDeliveries];
+    static String[] toCity = new String[maxDeliveries];
+    static String[] vehicle = new String[maxDeliveries];
+    static double[] weight = new double[maxDeliveries];
+    static double[] cost = new double[maxDeliveries];
+    static double[] fuel = new double[maxDeliveries];
+    static double[] profit = new double[maxDeliveries];
+    static double[] charge = new double[maxDeliveries];
+    static int deliveryCount = 0;
+
+    
+    static double fuelPrice = 310.0;
+
+    public static void main(String[] args) {
+        loadData();
+        int choice;
+        do {
+            System.out.println("\n=== LOGISTICS MANAGEMENT SYSTEM ===");
+            System.out.println("1. City Management");
+            System.out.println("2. Distance Management");
+            System.out.println("3. New Delivery");
+            System.out.println("4. View Deliveries");
+            System.out.println("5. Reports");
+            System.out.println("6. Save Data");
+            System.out.println("7. Exit");
+            System.out.print("Enter choice: ");
+            choice = getInt();
+
+            switch (choice) {
+                case 1 -> cityMenu();
+                case 2 -> distanceMenu();
+                case 3 -> newDelivery();
+                case 4 -> showDeliveries();
+                case 5 -> reports();
+                case 6 -> saveData();
+                case 7 -> {
+                    saveData();
+                    System.out.println("Exiting program...");
+                }
+                default -> System.out.println("Invalid choice!");
+            }
+        } while (choice != 7);
+    }
+
+    
+    static void cityMenu() {
+        int ch;
+        do {
+            System.out.println("\n--- City Management ---");
+            System.out.println("1. Add city");
+            System.out.println("2. Rename city");
+            System.out.println("3. Remove city");
+            System.out.println("4. List cities");
+            System.out.println("5. Back");
+            System.out.print("Choice: ");
+            ch = getInt();
+
+            switch (ch) {
+                case 1 -> addCity();
+                case 2 -> renameCity();
+                case 3 -> removeCity();
+                case 4 -> listCities();
+            }
+        } while (ch != 5);
+    }
+
+    static void addCity() {
+        if (cityCount >= 30) {
+            System.out.println("City list full!");
+            return;
+        }
+        System.out.print("Enter city name: ");
+        String name = input.nextLine().trim();
+        if (findCity(name) != -1) {
+            System.out.println("City already exists!");
+            return;
+        }
+        cities[cityCount++] = name;
+        System.out.println("City added.");
+    }
+
+    static void renameCity() {
+        listCities();
+        System.out.print("Enter city index to rename: ");
+        int i = getInt();
+        if (i < 0 || i >= cityCount) {
+            System.out.println("Invalid index!");
+            return;
+        }
+        System.out.print("Enter new name: ");
+        cities[i] = input.nextLine().trim();
+        System.out.println("City renamed.");
+    }
+
+    static void removeCity() {
+        listCities();
+        System.out.print("Enter index to remove: ");
+        int i = getInt();
+        if (i < 0 || i >= cityCount) {
+            System.out.println("Invalid index!");
+            return;
+        }
+        for (int j = i; j < cityCount - 1; j++) {
+            cities[j] = cities[j + 1];
+            for (int k = 0; k < cityCount; k++) {
+                distance[j][k] = distance[j + 1][k];
+                distance[k][j] = distance[k][j + 1];
+            }
+        }
+        cityCount--;
+        System.out.println("City removed.");
+    }
+
+    static void listCities() {
+        System.out.println("Cities:");
+        for (int i = 0; i < cityCount; i++) {
+            System.out.println(i + " - " + cities[i]);
+        }
+    }
+
+    static int findCity(String name) {
+        for (int i = 0; i < cityCount; i++) {
+            if (cities[i].equalsIgnoreCase(name)) return i;
+        }
+        return -1;
+    }
+
+    
+    static void distanceMenu() {
+        int ch;
+        do {
+            System.out.println("\n--- Distance Management ---");
+            System.out.println("1. Set distance");
+            System.out.println("2. Show distance table");
+            System.out.println("3. Back");
+            System.out.print("Choice: ");
+            ch = getInt();
+
+            switch (ch) {
+                case 1 -> setDistance();
+                case 2 -> showDistanceTable();
+            }
+        } while (ch != 3);
+    }
+
+    static void setDistance() {
+        if (cityCount < 2) {
+            System.out.println("Need at least 2 cities!");
+            return;
+        }
+        listCities();
+        System.out.print("From index: ");
+        int a = getInt();
+        System.out.print("To index: ");
+        int b = getInt();
+        System.out.print("Distance (km): ");
+        int d = getInt();
+        distance[a][b] = d;
+        distance[b][a] = d;
+        System.out.println("Distance updated.");
+    }
+
+    static void showDistanceTable() {
+        System.out.print("\t");
+        for (int i = 0; i < cityCount; i++)
+            System.out.print(i + "\t");
+        System.out.println();
+        for (int i = 0; i < cityCount; i++) {
+            System.out.print(i + "\t");
+            for (int j = 0; j < cityCount; j++) {
+                System.out.print(distance[i][j] + "\t");
+            }
+            System.out.println();
+        }
+    }
+
+    
+    static void newDelivery() {
+        if (cityCount < 2) {
+            System.out.println("Add some cities first!");
+            return;
+        }
+        listCities();
+        System.out.print("From index: ");
+        int a = getInt();
+        System.out.print("To index: ");
+        int b = getInt();
+        if (a == b) {
+            System.out.println("Cannot deliver to same city!");
+            return;
+        }
+        System.out.print("Weight (kg): ");
+        double w = getDouble();
+
+        System.out.println("Vehicle options:");
+        System.out.println("1. Van (1000kg, Rs.30/km, 60km/h, 12km/L)");
+        System.out.println("2. Truck (5000kg, Rs.40/km, 50km/h, 6km/L)");
+        System.out.println("3. Lorry (10000kg, Rs.80/km, 45km/h, 4km/L)");
+        System.out.print("Enter choice: ");
+        int ch = getInt();
+
+        double rate = 0, speed = 0, eff = 0, cap = 0;
+        String veh = "";
+        if (ch == 1) { cap = 1000; rate = 30; speed = 60; eff = 12; veh = "Van"; }
+        else if (ch == 2) { cap = 5000; rate = 40; speed = 50; eff = 6; veh = "Truck"; }
+        else if (ch == 3) { cap = 10000; rate = 80; speed = 45; eff = 4; veh = "Lorry"; }
+        else { System.out.println("Invalid!"); return; }
+
+        if (w > cap) {
+            System.out.println("Weight exceeds vehicle capacity!");
+            return;
+        }
+
+        int dist = distance[a][b];
+        if (dist <= 0) {
+            System.out.println("No distance recorded between these cities!");
+            return;
+        }
+
+        double baseCost = dist * rate * (1 + w / 10000);
+        double fuelUsed = dist / eff;
+        double fuelCost = fuelUsed * fuelPrice;
+        double total = baseCost + fuelCost;
+        double profitVal = baseCost * 0.25;
+        double chargeVal = total + profitVal;
+
+        fromCity[deliveryCount] = cities[a];
+        toCity[deliveryCount] = cities[b];
+        vehicle[deliveryCount] = veh;
+        weight[deliveryCount] = w;
+        cost[deliveryCount] = baseCost;
+        fuel[deliveryCount] = fuelUsed;
+        profit[deliveryCount] = profitVal;
+        charge[deliveryCount] = chargeVal;
+        deliveryCount++;
+
+        System.out.println("\n--- DELIVERY ESTIMATION ---");
+        System.out.println("From: " + cities[a]);
+        System.out.println("To: " + cities[b]);
+        System.out.println("Distance: " + dist + " km");
+        System.out.println("Vehicle: " + veh);
+        System.out.println("Weight: " + w + " kg");
+        System.out.printf("Base Cost: Rs. %.2f%n", baseCost);
+        System.out.printf("Fuel Used: %.2f L%n", fuelUsed);
+        System.out.printf("Total Charge to Customer: Rs. %.2f%n", chargeVal);
+    }
+
+    static void showDeliveries() {
+        if (deliveryCount == 0) {
+            System.out.println("No deliveries yet!");
+            return;
+        }
+        System.out.println("\n--- ALL DELIVERIES ---");
+        for (int i = 0; i < deliveryCount; i++) {
+            System.out.printf("%d) %s -> %s | %s | %.1fkg | Rs.%.2f%n",
+                    i + 1, fromCity[i], toCity[i], vehicle[i], weight[i], charge[i]);
+        }
+    }
+
+   
+    static void reports() {
+        double totalDist = 0, totalProfit = 0, totalCharge = 0;
+        for (int i = 0; i < deliveryCount; i++) {
+            totalProfit += profit[i];
+            totalCharge += charge[i];
+        }
+        System.out.println("\n--- REPORTS ---");
+        System.out.println("Total deliveries: " + deliveryCount);
+        System.out.printf("Total profit: Rs. %.2f%n", totalProfit);
+        System.out.printf("Total revenue: Rs. %.2f%n", totalCharge);
+    }
+
+    
+    static void saveData() {
+        try (PrintWriter pw = new PrintWriter(new FileWriter("data.txt"))) {
+            pw.println(cityCount);
+            for (int i = 0; i < cityCount; i++) pw.println(cities[i]);
+            for (int i = 0; i < cityCount; i++) {
+                for (int j = 0; j < cityCount; j++) {
+                    pw.print(distance[i][j] + " ");
+                }
+                pw.println();
+            }
+            pw.println(deliveryCount);
+            for (int i = 0; i < deliveryCount; i++) {
+                pw.println(fromCity[i] + "," + toCity[i] + "," + vehicle[i] + "," + weight[i] + "," + cost[i] + "," + charge[i]);
+            }
+            System.out.println("Data saved!");
+        } catch (Exception e) {
+            System.out.println("Error saving file!");
+        }
+    }
+
+    static void loadData() {
+        File f = new File("data.txt");
+        if (!f.exists()) return;
+        try (Scanner file = new Scanner(f)) {
+            cityCount = file.nextInt();
+            file.nextLine();
+            for (int i = 0; i < cityCount; i++) cities[i] = file.nextLine();
+            for (int i = 0; i < cityCount; i++)
+                for (int j = 0; j < cityCount; j++) distance[i][j] = file.nextInt();
+            if (file.hasNextInt()) deliveryCount = file.nextInt();
+            file.nextLine();
+            for (int i = 0; i < deliveryCount; i++) {
+                String line = file.nextLine();
+                String[] p = line.split(",");
+                fromCity[i] = p[0];
+                toCity[i] = p[1];
+                vehicle[i] = p[2];
+                weight[i] = Double.parseDouble(p[3]);
+                cost[i] = Double.parseDouble(p[4]);
+                charge[i] = Double.parseDouble(p[5]);
+            }
+            System.out.println("Data loaded successfully.");
+        } catch (Exception e) {
+            System.out.println("Error reading file!");
+        }
+    }
+
+    
+    static int getInt() {
+        try {
+            return Integer.parseInt(input.nextLine());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    static double getDouble() {
+        try {
+            return Double.parseDouble(input.nextLine());
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+}
